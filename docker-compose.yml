@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  mongo-db:
+    image: mongo:6.0
+    container_name: local_ecommerce_mongo
+    ports:
+      - "27017:27017"
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo_ecommerce_data:/data/db
+
+  mongo-rs-init:
+    image: mongo:6.0
+    depends_on:
+      - mongo-db
+    restart: "no"
+    command: >
+      mongosh --host mongo-db:27017 --eval '
+        try {
+          rs.status().ok
+        } catch (e) {
+          rs.initiate({
+            _id: "rs0",
+            members: [{ _id: 0, host: "mongo-db:27017" }]
+          })
+        }
+      '
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: local_ecommerce_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_ecommerce_data:/data
+    command: redis-server --appendonly yes
+
+volumes:
+  mongo_ecommerce_data:
+  redis_ecommerce_data:
